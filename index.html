@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>متجر الجواهر</title>
+<meta name="claude:search" content="صفحة طلب شحن جواهر ألعاب بالعربية. يختار الزبون الباقة ويكتب رقم اللاعب ورموز بطاقات الرصيد ثم يرسل الطلب إلى البائع عبر واتساب برسالة جاهزة. تشبه نماذج الطلب عبر واتساب.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#12312b;--mut:#5b7069;--acc:#e8590c;--ok:#1b7f4b;--line:#d5e0dc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1c19;--card:#18292a;--ink:#e6f1ed;--mut:#9bb3ab;--acc:#ff8a4c;--ok:#4cc48a;--line:#2b4440}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.6}
+main{max-width:480px;margin:0 auto;padding:16px}h1{font-size:22px;margin:8px 0}h2{font-size:17px;margin:20px 0 8px}
+label{display:block;margin:12px 0 4px;font-size:14px}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ops{display:flex;gap:8px}
+.pack{padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;text-align:center}
+.ops .pack{flex:1;padding:10px}.pack b{display:block;font-size:18px}.pack.on{border-color:var(--acc)}
+.btn{display:block;width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:var(--ok);color:#fff;font:inherit;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}
+.note{background:var(--card);border:1px dashed var(--acc);border-radius:10px;padding:10px;font-size:13px;color:var(--mut);margin:12px 0}
+.err{color:#b3261e;font-size:14px;margin:8px 0 0}.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>متجر الجواهر</h1>
+<h2>1. اختر الباقة</h2><div class="grid" id="packs"></div>
+<h2>2. رقم اللاعب (ID)</h2><input id="pid" inputmode="numeric" placeholder="مثال: 123456789">
+<h2>3. شبكة بطاقة الرصيد</h2><div class="ops" id="ops"></div>
+<h2>رموز الكوارط</h2><div id="codes"></div>
+<div class="note">لا نطلب كلمة سر حسابك أبداً، رقم اللاعب فقط. سيُرسل طلبك إلى البائع عبر واتساب، وسيردّ عليك هناك بعد الشحن.</div>
+<p id="err" class="err hide"></p>
+<button class="btn" id="send">إرسال الطلب عبر واتساب</button>
+<a id="fb" class="btn hide" target="_blank" rel="noopener">اضغط هنا إن لم يفتح واتساب</a>
+</main>
+<script>
+var NUM="21655364942";
+var PACKS=[["110 جوهرة",1],["231 جوهرة",2],["341 جوهرة",3],["583 جوهرة",5],["1188 جوهرة",10],["2420 جوهرة",20]];
+var OPS=["Orange","Ooredoo","Telecom"],pack=0,op=0;
+var $=function(i){return document.getElementById(i)};
+function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
+function draw(){
+ $("packs").innerHTML=PACKS.map(function(p,i){return '<button class="pack '+(i==pack?'on':'')+'" data-p="'+i+'"><b>'+p[0]+'</b>'+p[1]+' كارتة</button>'}).join("");
+ $("ops").innerHTML=OPS.map(function(p,i){return '<button class="pack '+(i==op?'on':'')+'" data-o="'+i+'">'+p+'</button>'}).join("");
+}
+function drawCodes(){
+ var old=[].map.call(document.querySelectorAll(".cc"),function(i){return i.value}),n=PACKS[pack][1],h="";
+ for(var i=0;i<n;i++)h+='<label>الكارتة '+(i+1)+' من '+n+'</label><input class="cc" inputmode="numeric" value="'+esc(old[i]||'')+'">';
+ $("codes").innerHTML=h;
+}
+document.addEventListener("click",function(e){var t=e.target.closest(".pack");if(!t)return;
+ if(t.dataset.p!==undefined){pack=+t.dataset.p;draw();drawCodes()}
+ if(t.dataset.o!==undefined){op=+t.dataset.o;draw()}});
+function err(m){$("err").textContent=m;$("err").classList.remove("hide")}
+$("send").onclick=function(){
+ var pid=$("pid").value.trim(),c=[].map.call(document.querySelectorAll(".cc"),function(i){return i.value.trim()});
+ if(pid.length<6)return err("أدخل رقم لاعب صحيح");
+ if(c.some(function(v){return v.length<8}))return err("أدخل رموز كل الكوارط كاملة");
+ $("err").classList.add("hide");
+ var url="https://wa.me/"+NUM+"?text="+encodeURIComponent("طلب شحن جديد\nالباقة: "+PACKS[pack][0]+"\nID: "+pid+"\nالشبكة: "+OPS[op]+"\nالرموز: "+c.join(" ، "));
+ $("fb").href=url;$("fb").classList.remove("hide");
+ try{window.open(url,"_blank")}catch(e){}
+};
+draw();drawCodes();
+</script>
+</body>
+</html>
